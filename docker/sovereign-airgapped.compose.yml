@@ -1,0 +1,68 @@
+# Sovereign Air-Gapped On-Premises Deployment Profile (Agent #15)
+# Enforces `internal: true` on the AI inference network so ZERO packets can leave the client's VPC/datacenter.
+
+services:
+  postgres_sovereign:
+    image: pgvector/pgvector:pg16
+    container_name: fde_sovereign_pgvector
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fde_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fde_sovereign_secret}
+      POSTGRES_DB: fde_enterprise
+    volumes:
+      - sovereign_pgdata:/var/lib/postgresql/data
+      - ../shared_enterprise_sandbox/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    networks:
+      - airgapped_internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fde_admin -d fde_enterprise"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ollama_sovereign:
+    image: ollama/ollama:latest
+    container_name: fde_sovereign_ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NUM_PARALLEL: "4"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    volumes:
+      - sovereign_ollama_models:/root/.ollama
+    networks:
+      - airgapped_internal_net
+
+  ops_ai_sovereign_portal:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: fde_sovereign_ops_portal
+    restart: unless-stopped
+    command: ["uvicorn", "project_2_ai_business_ops_erp.portal_app:app", "--host", "0.0.0.0", "--port", "8012"]
+    environment:
+      LLM_PROVIDER: ollama_live
+      OLLAMA_BASE_URL: http://ollama_sovereign:11434
+      OLLAMA_MODEL: qwen2.5:7b-instruct-q4_K_M
+      GEMINI_API_KEY: ""
+      OPENAI_API_KEY: ""
+      FDE_ROOT_PATH: /ops-ai
+    ports:
+      - "127.0.0.1:8012:8012"
+    depends_on:
+      postgres_sovereign:
+        condition: service_healthy
+      ollama_sovereign:
+        condition: service_started
+    networks:
+      - airgapped_internal_net
+
+networks:
+  airgapped_internal_net:
+    driver: bridge
+    internal: true  # Physical / Docker network air-gap: 0 outbound internet access
+
+volumes:
+  sovereign_pgdata:
+  sovereign_ollama_models:

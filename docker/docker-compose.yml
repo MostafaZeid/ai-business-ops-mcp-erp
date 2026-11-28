@@ -1,0 +1,9 @@
+services:
+  ops-ai:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - '8012:8012'
+    env_file:
+      - ../.env

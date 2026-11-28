@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="__INITIAL_LANG__" dir="__INITIAL_DIR__" id="htmlRoot">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title id="pageTitle">__INITIAL_TITLE__</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230b353d'/%3E%3Ctext x='50' y='68' font-size='52' font-weight='bold' text-anchor='middle' fill='%23eb881f' font-family='sans-serif'%3E%D9%85%3C/text%3E%3C/svg%3E" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=El+Messiri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <link rel="stylesheet" href="./static/css/mostafazaid-ops.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div id="genui-vue-root">
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-inner">
+        <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+          <a class="brand-link" href="https://mostafazaid.com/">
+            <img src="https://mostafazaid.com/wp-content/uploads/2026/07/1-1.png" alt="Mostafa Zaid" />
+          </a>
+          <nav class="nav-links">
+            <a v-for="n in t.nav" :key="n[0]" :href="n[1]" :target="n[1].startsWith('./') ? '_blank' : null" :class="{'active-nav': n[2]}">{{ n[0] }}</a>
+          </nav>
+        </div>
+        <div class="header-controls">
+          <span class="engine-pill" :class="{live: runtimeConnected}">
+            <span class="dot"></span>
+            <span>{{ enginePillLabel }}</span>
+          </span>
+          <select v-model="tenantId" @change="onTenantSwitch" style="width:auto;padding:7px 12px;font-size:12.5px;font-weight:700;">
+            <option v-for="ten in t.tenants" :key="ten[0]" :value="ten[0]">{{ ten[1] }}</option>
+          </select>
+          <button class="btn outline" style="padding:7px 14px;font-size:12.5px;" @click="toggleLang">{{ t.switchBtn }}</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-inner">
+        <nav class="breadcrumb">
+          <a href="https://mostafazaid.com/">{{ t.hero.bcHome }}</a><span>/</span>
+          <a href="https://mostafazaid.com/lab/">{{ t.hero.bcLab }}</a><span>/</span>
+          <span class="cur">{{ t.hero.bcCur }}</span>
+        </nav>
+        <div class="hero-badge"><span>●</span><span>{{ t.hero.badge }}</span></div>
+        <h1>{{ t.hero.title }}</h1>
+        <p>{{ t.hero.desc }}</p>
+        <div class="kpi-grid">
+          <div class="kpi-card" v-for="kpi in t.hero.kpis" :key="kpi[1]">
+            <div class="v">{{ kpi[0] }}</div>
+            <div class="l">{{ kpi[1] }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKSPACE -->
+    <main class="workspace">
+      <div class="module-bar">
+        <button v-for="tab in t.tabs" :key="tab[0]" class="mod-btn" :class="{active: activeTab === tab[0]}" @click="switchTab(tab[0])">
+          {{ tab[1] }}
+        </button>
+      </div>
+
+      <!-- ONBOARDING INTRO BANNER (ALWAYS ABOVE ACTIVE AGENT) -->
+      <div class="agent-intro-card" v-if="activeIntro">
+        <div class="intro-top">
+          <span class="intro-pill">✦ {{ activeIntro.pill }}</span>
+          <span style="font-size:12px;font-weight:700;color:var(--accent);">{{ t.howLabel }}</span>
+        </div>
+        <h2>{{ activeIntro.name }}</h2>
+        <p>{{ activeIntro.what }}</p>
+        <div class="howto-grid">
+          <div class="howto-step" v-for="(s, idx) in activeIntro.steps" :key="idx">
+            <div class="step-num">{{ idx + 1 }}</div>
+            <div>{{ s }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: AGENT #13 VUE 3 GENERATIVE UI SSE -->
+      <section v-show="activeTab === 'm13'" class="layout-2col">
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m13.leftTitle }}</h3>
+          <p class="lead">{{ t.m13.leftLead }}</p>
+          <div class="scenario-grid">
+            <button v-for="(sc, idx) in t.m13.cards" :key="idx" type="button" class="sc-card" :class="{selected: genSelected === idx}" @click="pickGenScenario(idx)">
+              <span class="sc-title">{{ sc[1] }}</span>
+              <span class="sc-sub">{{ sc[2] }}</span>
+            </button>
+          </div>
+          <div style="display:grid;gap:10px;">
+            <div>
+              <label style="font-size:12.5px;font-weight:700;">{{ t.m13.roleLbl }}</label>
+              <select v-model="employeeId">
+                <option v-for="emp in t.employees" :key="emp[0]" :value="emp[0]">{{ emp[1] }}</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12.5px;font-weight:700;">{{ t.m13.promptLbl }}</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" v-model="genPrompt" style="flex:1;min-width:180px;" @keyup.enter="runGenStream(genPrompt)" />
+                <button class="btn" @click="runGenStream(genPrompt)">{{ t.m13.sendBtn }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m13.rightTitle }}</h3>
+          <div v-if="genStatus" class="verdict-box ok" style="margin-bottom:14px;">
+            <div style="font-size:13.5px;font-weight:700;">{{ genStatus }}</div>
+          </div>
+          <div v-for="item in genFeed" :key="item.component_id" class="stream-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+              <h4 style="margin:0;color:var(--hero-dark);">{{ localizeCardTitle(item) }}</h4>
+              <span class="tag ok">{{ localizeBadge(item.badge_text) }}</span>
+            </div>
+            <p v-if="item.leadText" style="color:var(--muted);font-size:13.5px;margin-top:0;">{{ localizeStreamLead(item) }}</p>
+
+            <!-- Registered Component 1: FinancialDataTableCard -->
+            <div v-if="item.component_name === 'FinancialDataTableCard'">
+              <table v-if="item.props.rows && item.props.rows.length">
+                <thead>
+                  <tr><th v-for="col in visibleSqlCols(item.props.columns)" :key="col">{{ localizeCol(col) }}</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(r, rIdx) in item.props.rows" :key="rIdx">
+                    <td v-for="col in visibleSqlCols(item.props.columns)" :key="col">{{ localizeCell(col, r[col], item.props.currency) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <details v-if="lang === 'en'" class="tech-details">
+                <summary>View AST-Rewritten Safe SQL</summary>
+                <code>{{ item.props.executed_safe_sql }}</code>
+              </details>
+            </div>
+
+            <!-- Registered Component 2: CompetitorVarianceMatrixCard -->
+            <div v-else-if="item.component_name === 'CompetitorVarianceMatrixCard'">
+              <table>
+                <thead>
+                  <tr>
+                    <th v-for="h in t.m12.tableHeaders" :key="h">{{ h }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in item.props.rows" :key="r.sku">
+                    <td><strong>{{ r.sku }}</strong></td>
+                    <td>{{ lang === 'ar' ? r.product_name_ar : r.product_name_en }}</td>
+                    <td>{{ Number(r.our_unit_price).toLocaleString() }} {{ fmtCur(item.props.currency) }}</td>
+                    <td>{{ Number(r.competitor_avg_price).toLocaleString() }} {{ fmtCur(item.props.currency) }}</td>
+                    <td><span class="tag" :class="r.price_gap_pct > 0 ? 'warn' : 'ok'">{{ r.price_gap_pct }}%</span></td>
+                    <td>{{ localizeMarketAction(r.recommended_action) }}</td>
+                    <td><strong>{{ Number(r.target_unit_price).toLocaleString() }} {{ fmtCur(item.props.currency) }}</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Registered Component 3: ProcurementApprovalCard -->
+            <div v-else-if="item.component_name === 'ProcurementApprovalCard'">
+              <div class="mini-stats">
+                <div class="stat-tile"><div class="k">{{ t.m13.poVendor }}</div><div class="v">{{ localizeVendorId(item.props.vendor_id) }}</div></div>
+                <div class="stat-tile"><div class="k">{{ t.m13.poSkuQty }}</div><div class="v">{{ localizeSku(item.props.sku) }} × {{ item.props.quantity }}</div></div>
+                <div class="stat-tile"><div class="k">{{ t.m13.poTotal }}</div><div class="v">{{ Number(item.props.total_amount || 0).toLocaleString() }} {{ fmtCur(item.props.currency) }}</div></div>
+              </div>
+              <p style="font-size:13px;color:var(--muted);margin:0;">{{ localizePoStatusMsg(item.props) }}</p>
+            </div>
+
+            <!-- Registered Component 4: CustomsClearanceHITLCard -->
+            <div v-else-if="item.component_name === 'CustomsClearanceHITLCard'">
+              <div class="mini-stats">
+                <div class="stat-tile"><div class="k">{{ t.m8.decId }}</div><div class="v">{{ item.props.declaration_id }}</div></div>
+                <div class="stat-tile"><div class="k">{{ t.m8.portLbl }}</div><div class="v">{{ localizePort(item.props.port) }}</div></div>
+                <div class="stat-tile"><div class="k">{{ t.m8.dutyLbl }}</div><div class="v">{{ item.props.duty_formatted }} {{ fmtCur(item.props.currency) }}</div></div>
+              </div>
+              <img v-if="item.props.post_submit_screenshot || item.props.pre_submit_screenshot"
+                   class="rpa-shot"
+                   :src="apiPath('/rpa-screenshots/' + (item.props.post_submit_screenshot || item.props.pre_submit_screenshot))"
+                   alt="Customs Portal Preview" />
+            </div>
+
+            <!-- Interactive Shared-State Buttons -->
+            <div v-if="item.actions && item.actions.length" class="actions">
+              <button v-for="act in item.actions" :key="act.action_id"
+                      class="btn" :class="act.style_variant"
+                      @click="triggerGenAction(item, act)">
+                {{ lang === 'ar' ? act.label_ar : act.label_en }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: AGENT #7 SAFE TEXT-TO-SQL & RED-TEAM FIREWALL -->
+      <section v-show="activeTab === 'm7'" class="layout-2col">
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m7.leftTitle }}</h3>
+          <p class="lead">{{ t.m7.leftLead }}</p>
+          <div class="scenario-grid">
+            <button v-for="(sc, idx) in t.m7.cards" :key="idx" type="button" class="sc-card" :class="{selected: sqlSelected === idx}" @click="pickSqlScenario(idx)">
+              <span class="sc-title">{{ sc[2] }}</span>
+              <span class="sc-sub">{{ sc[3] }}</span>
+            </button>
+          </div>
+          <div style="display:grid;gap:10px;">
+            <div>
+              <label style="font-size:12.5px;font-weight:700;">{{ t.m7.qLbl }}</label>
+              <input type="text" v-model="sqlQuestion" @keyup.enter="runSqlQuery(null)" />
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" @click="runSqlQuery(null)">{{ t.m7.runBtn }}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m7.rightTitle }}</h3>
+          <div v-if="sqlLoading" class="lead">{{ t.m7.loading }}</div>
+          <div v-else-if="sqlResult">
+            <div class="verdict-box" :class="sqlResult.verdict_status === 'EXECUTED_SAFE' ? 'ok' : 'err'">
+              <div class="verdict-title">{{ localizeSqlVerdict(sqlResult.verdict_status) }}</div>
+              <div style="font-size:13px;">{{ localizeSqlSummary(sqlResult) }}</div>
+            </div>
+            <div class="mini-stats">
+              <div class="stat-tile"><div class="k">{{ t.m7.l12 }}</div><div class="v">{{ sqlResult.defense_audit.layer2_ast_verified ? t.yesPass : t.blockedLbl }}</div></div>
+              <div class="stat-tile"><div class="k">{{ t.m7.l3 }}</div><div class="v">{{ sqlResult.defense_audit.layer3_tenant_rls_injected ? t.yesIsolated : t.blockedLbl }}</div></div>
+              <div class="stat-tile"><div class="k">{{ t.m7.l4 }}</div><div class="v">{{ sqlResult.row_count }} ({{ sqlResult.processing_ms }} {{ t.msUnit }})</div></div>
+            </div>
+            <table v-if="sqlResult.rows && sqlResult.rows.length">
+              <thead>
+                <tr><th v-for="col in visibleSqlCols(sqlResult.columns)" :key="col">{{ localizeCol(col) }}</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="(r, rIdx) in sqlResult.rows" :key="rIdx">
+                  <td v-for="col in visibleSqlCols(sqlResult.columns)" :key="col">{{ localizeCell(col, r[col], sqlResult.currency) }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <details v-if="lang === 'en' && sqlResult.executed_safe_sql" class="tech-details">
+              <summary>Inspect Verified AST SQL & Provider ({{ sqlResult.llm_provider_used }})</summary>
+              <code>{{ sqlResult.executed_safe_sql }}</code>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: AGENT #8 LEGACY PORTAL PLAYWRIGHT RPA -->
+      <section v-show="activeTab === 'm8'" class="layout-2col">
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m8.leftTitle }}</h3>
+          <p class="lead">{{ t.m8.leftLead }}</p>
+          <div class="scenario-grid">
+            <button v-for="(sc, idx) in t.m8.cards" :key="idx" type="button" class="sc-card" :class="{selected: rpaSelected === idx}" @click="pickRpaScenario(idx)">
+              <span class="sc-title">{{ sc[0] }}</span>
+              <span class="sc-sub">{{ sc[1] }}</span>
+            </button>
+          </div>
+          <div style="display:grid;gap:10px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div><label style="font-size:12px;font-weight:700;">{{ t.m8.decId }}</label><input type="text" v-model="rpaForm.declaration_id" /></div>
+              <div><label style="font-size:12px;font-weight:700;">{{ t.m8.poLbl }}</label><input type="text" v-model="rpaForm.po_number" /></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div><label style="font-size:12px;font-weight:700;">{{ t.m8.portLbl }}</label><input type="text" v-model="rpaForm.port" /></div>
+              <div><label style="font-size:12px;font-weight:700;">{{ t.m8.dutyLbl }}</label><input type="number" v-model.number="rpaForm.duty_amount" /></div>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;">{{ t.m8.urlLbl }}</label>
+              <input type="text" v-model="rpaForm.target_portal_url" :placeholder="t.m8.urlPh" />
+            </div>
+            <button class="btn" @click="runRpaStage">{{ t.m8.stageBtn }}</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m8.rightTitle }}</h3>
+          <div v-if="rpaLoading" class="lead">{{ t.m8.loading }}</div>
+          <div v-else-if="rpaThread">
+            <div class="verdict-box" :class="rpaThread.workflow_status === 'BLOCKED_EGRESS_FIREWALL' || rpaThread.workflow_status === 'ABORTED_BY_HUMAN' ? 'err' : (rpaThread.workflow_status === 'SUBMITTED_AND_VERIFIED' ? 'ok' : 'warn')">
+              <div class="verdict-title">{{ localizeBadge(rpaThread.workflow_status) }}</div>
+              <div style="font-size:13px;">{{ localizeRpaSummary(rpaThread) }}</div>
+            </div>
+            <div class="mini-stats">
+              <div class="stat-tile"><div class="k">{{ t.m8.vaultLbl }}</div><div class="v">{{ rpaThread.sandbox_audit.zero_raw_credentials_in_state ? t.m8.vaultOk : '-' }}</div></div>
+              <div class="stat-tile"><div class="k">{{ t.m8.egressLbl }}</div><div class="v">{{ rpaThread.sandbox_audit.blocked_requests_count > 0 ? t.blockedLbl : t.m8.egressSafe }}</div></div>
+              <div class="stat-tile"><div class="k">{{ t.m8.tableVerifyLbl }}</div><div class="v">{{ rpaThread.declaration_verified_in_table ? t.m8.verifiedYes : t.m8.verifiedPending }}</div></div>
+            </div>
+            <img v-if="rpaThread.sandbox_audit.post_submit_screenshot_artifact || rpaThread.sandbox_audit.pre_submit_screenshot_artifact"
+                 class="rpa-shot"
+                 :src="apiPath('/rpa-screenshots/' + (rpaThread.sandbox_audit.post_submit_screenshot_artifact || rpaThread.sandbox_audit.pre_submit_screenshot_artifact))"
+                 alt="RPA Screenshot" />
+            <div v-if="rpaThread.workflow_status === 'PAUSED_AWAITING_SUBMIT_HITL'" style="background:var(--surface-soft);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:14px;">
+              <label style="font-size:12px;font-weight:700;">{{ t.m13.roleLbl }}</label>
+              <select v-model="employeeId" style="margin-bottom:10px;">
+                <option v-for="emp in t.employees" :key="emp[0]" :value="emp[0]">{{ emp[1] }}</option>
+              </select>
+              <div class="actions">
+                <button class="btn primary" @click="decideRpa('APPROVE_FINAL_SUBMIT')">{{ t.m8.approveBtn }}</button>
+                <button class="btn danger" @click="decideRpa('ABORT_SUBMISSION')">{{ t.m8.abortBtn }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: AGENT #10 FASTMCP ENTERPRISE ERP & CRM CONNECTOR -->
+      <section v-show="activeTab === 'm10'" class="layout-2col">
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m10.leftTitle }}</h3>
+          <p class="lead">{{ t.m10.leftLead }}</p>
+          <div class="scenario-grid">
+            <button v-for="(sc, idx) in t.m10.cards" :key="idx" type="button" class="sc-card" :class="{selected: mcpSelected === idx}" @click="pickMcpScenario(idx)">
+              <span class="sc-title">{{ sc[0] }}</span>
+              <span class="sc-sub">{{ sc[1] }}</span>
+            </button>
+          </div>
+          <div style="display:grid;gap:10px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label style="font-size:12px;font-weight:700;">{{ t.m10.vendorLbl }}</label>
+                <select v-model="mcpForm.vendor_id">
+                  <option v-for="v in tenantVendors" :key="v[0]" :value="v[0]">{{ v[1] }}</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:700;">{{ t.m10.roleLbl }}</label>
+                <select v-model="mcpForm.requester_role">
+                  <option v-for="r in t.m10.roles" :key="r[0]" :value="r[0]">{{ r[1] }}</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label style="font-size:12px;font-weight:700;">{{ t.m10.skuLbl }}</label>
+                <select v-model="mcpForm.sku">
+                  <option v-for="s in tenantSkus" :key="s[0]" :value="s[0]">{{ s[1] }}</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:700;">{{ t.m10.qtyLbl }}</label>
+                <input type="number" v-model.number="mcpForm.quantity" min="1" max="100" />
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;">{{ t.m10.idemLbl }}</label>
+              <input type="text" v-model="mcpForm.idempotency_key" />
+            </div>
+            <button class="btn" @click="runMcpOrder">{{ t.m10.submitBtn }}</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m10.rightTitle }}</h3>
+          <div v-if="mcpResult">
+            <div class="verdict-box" :class="mcpResult.decision_status.startsWith('REJECTED') ? 'err' : (mcpResult.decision_status === 'PENDING_EXECUTIVE_HITL_APPROVAL' ? 'warn' : 'ok')">
+              <div class="verdict-title">{{ localizeBadge(mcpResult.decision_status) }}</div>
+              <div style="font-size:13px;">{{ localizeMcpMsg(mcpResult) }}</div>
+            </div>
+            <div class="mini-stats">
+              <div class="stat-tile"><div class="k">{{ t.m10.poNumLbl }}</div><div class="v">{{ mcpResult.po_number || '-' }}</div></div>
+              <div class="stat-tile"><div class="k">{{ t.m10.vatLbl }}</div><div class="v">{{ Number(mcpResult.vat_amount || 0).toLocaleString() }} {{ fmtCur(mcpResult.currency) }}</div></div>
+              <div class="stat-tile"><div class="k">{{ t.m13.poTotal }}</div><div class="v">{{ Number(mcpResult.total_amount || 0).toLocaleString() }} {{ fmtCur(mcpResult.currency) }}</div></div>
+            </div>
+          </div>
+          <div v-if="mcpManifest && mcpManifest.tools" style="margin-top:14px;">
+            <h4 style="margin:0 0 8px;color:var(--hero-dark);">{{ t.m10.toolsTitle }} ({{ mcpManifest.tools.length }})</h4>
+            <table>
+              <thead><tr><th>{{ t.m10.toolCol }}</th><th>{{ t.m10.descCol }}</th></tr></thead>
+              <tbody>
+                <tr v-for="tl in mcpManifest.tools" :key="tl.name">
+                  <td><strong>{{ localizeMcpToolName(tl.name) }}</strong></td>
+                  <td>{{ localizeMcpToolDesc(tl.name, tl.description) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: AGENT #12 MULTI-AGENT MARKET & COMPETITOR INTELLIGENCE -->
+      <section v-show="activeTab === 'm12'" class="layout-2col">
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m12.leftTitle }}</h3>
+          <p class="lead">{{ t.m12.leftLead }}</p>
+          <div class="scenario-grid">
+            <button v-for="(sc, idx) in t.m12.cards" :key="idx" type="button" class="sc-card" :class="{selected: mktSelected === idx}" @click="pickMktScenario(idx)">
+              <span class="sc-title">{{ sc[0] }}</span>
+              <span class="sc-sub">{{ sc[1] }}</span>
+            </button>
+          </div>
+          <div style="display:grid;gap:10px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div><label style="font-size:12px;font-weight:700;">{{ t.m12.maxLoopsLbl }}</label><input type="number" v-model.number="mktForm.max_supervisor_loops" min="1" max="6" /></div>
+              <div><label style="font-size:12px;font-weight:700;">{{ t.m12.maxBudgetLbl }}</label><input type="number" step="0.005" v-model.number="mktForm.max_budget_usd" min="0.001" max="5" /></div>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;">{{ t.m12.queryLbl }}</label>
+              <input type="text" v-model="mktForm.focus_query" />
+            </div>
+            <button class="btn" @click="runMarketBrief">{{ t.m12.runBtn }}</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m12.rightTitle }}</h3>
+          <div v-if="mktLoading" class="lead">{{ t.m12.loading }}</div>
+          <div v-else-if="mktResult">
+            <div class="verdict-box ok">
+              <div class="verdict-title">{{ localizeBadge(mktResult.execution_ledger.termination_reason) }}</div>
+              <div style="font-size:13px;">{{ t.m12.companyLbl }}: <strong>{{ mktResult.company_name }}</strong> • {{ t.m12.loopsDone }}: <strong>{{ mktResult.execution_ledger.supervisor_loops_executed }}</strong></div>
+            </div>
+            <div class="mini-stats">
+              <div class="stat-tile"><div class="k">{{ t.m12.tokensLbl }}</div><div class="v">{{ mktResult.execution_ledger.total_tokens }}</div></div>
+              <div class="stat-tile"><div class="k">{{ t.m12.costLbl }}</div><div class="v">{{ mktResult.execution_ledger.estimated_cost_usd.toFixed(5) }} {{ t.usdUnit }}</div></div>
+              <div class="stat-tile"><div class="k">{{ t.m12.piiLbl }}</div><div class="v">{{ mktResult.pii_redacted_count }}</div></div>
+            </div>
+            <table>
+              <thead><tr><th v-for="h in t.m12.tableHeaders" :key="h">{{ h }}</th></tr></thead>
+              <tbody>
+                <tr v-for="r in mktResult.sku_variance_table" :key="r.sku">
+                  <td><strong>{{ r.sku }}</strong></td>
+                  <td>{{ lang === 'ar' ? r.product_name_ar : r.product_name_en }}</td>
+                  <td>{{ Number(r.our_unit_price).toLocaleString() }} {{ fmtCur(mktResult.currency) }}</td>
+                  <td>{{ Number(r.competitor_avg_price).toLocaleString() }} {{ fmtCur(mktResult.currency) }}</td>
+                  <td><span class="tag" :class="r.price_gap_pct > 0 ? 'warn' : 'ok'">{{ r.price_gap_pct }}%</span></td>
+                  <td>{{ localizeMarketAction(r.recommended_action) }}</td>
+                  <td><strong>{{ Number(r.target_unit_price).toLocaleString() }} {{ fmtCur(mktResult.currency) }}</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: AGENT #15 SOVEREIGN AIR-GAPPED LOCAL AI & VRAM CALCULATOR -->
+      <section v-show="activeTab === 'm15'" class="layout-2col">
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m15.leftTitle }}</h3>
+          <p class="lead">{{ t.m15.leftLead }}</p>
+          <div style="display:grid;gap:10px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label style="font-size:12px;font-weight:700;">{{ t.m15.modeLbl }}</label>
+                <select v-model="sovForm.deployment_mode">
+                  <option v-for="m in t.m15.modes" :key="m[0]" :value="m[0]">{{ m[1] }}</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:700;">{{ t.m15.classLbl }}</label>
+                <select v-model="sovForm.data_classification">
+                  <option v-for="c in t.m15.classes" :key="c[0]" :value="c[0]">{{ c[1] }}</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label style="font-size:12px;font-weight:700;">{{ t.m15.sizeLbl }}</label>
+                <select v-model.number="sovForm.model_params_billions" @change="calcVramOnly">
+                  <option v-for="ms in t.m15.modelSizes" :key="ms[0]" :value="ms[0]">{{ ms[1] }}</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:700;">{{ t.m15.quantLbl }}</label>
+                <select v-model="sovForm.quantization" @change="calcVramOnly">
+                  <option v-for="q in t.m15.quants" :key="q[0]" :value="q[0]">{{ q[1] }}</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;">{{ t.m15.promptLbl }}</label>
+              <textarea v-model="sovForm.prompt" rows="2"></textarea>
+            </div>
+            <button class="btn" @click="runSovereignRoute">{{ t.m15.runBtn }}</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">{{ t.m15.rightTitle }}</h3>
+          <div v-if="sovResult">
+            <div class="verdict-box" :class="sovResult.external_egress_blocked ? 'ok' : 'warn'">
+              <div class="verdict-title">{{ sovResult.external_egress_blocked ? t.m15.egressBlockedTitle : t.m15.egressAllowedTitle }}</div>
+              <div style="font-size:13px;">{{ lang === 'ar' ? sovResult.grounded_response_ar : sovResult.grounded_response_en }}</div>
+            </div>
+            <div class="mini-stats">
+              <div class="stat-tile"><div class="k">{{ t.m15.runtimeLbl }}</div><div class="v">{{ localizeSovRuntime(sovResult.selected_runtime) }}</div></div>
+              <div class="stat-tile"><div class="k">{{ t.m15.vramTotalLbl }}</div><div class="v">{{ sovResult.vram_profile.total_required_vram_gb }} {{ t.gbUnit }}</div></div>
+              <div class="stat-tile"><div class="k">{{ t.m15.speedLbl }}</div><div class="v">{{ sovResult.vram_profile.estimated_tokens_per_sec }} {{ t.tpsUnit }}</div></div>
+            </div>
+            <div style="background:var(--surface-soft);border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
+              <div style="font-size:12.5px;color:var(--muted);">{{ t.m15.gpuRecLbl }}</div>
+              <div style="font-size:14.5px;font-weight:700;color:var(--hero-dark);margin-top:4px;">
+                {{ lang === 'ar' ? sovResult.vram_profile.recommended_gpu_sku_ar : sovResult.vram_profile.recommended_gpu_sku_en }}
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px;">
+                {{ t.m15.weightsLbl }}: {{ sovResult.vram_profile.weights_vram_gb }} {{ t.gbUnit }} •
+                {{ t.m15.kvLbl }}: {{ sovResult.vram_profile.kv_cache_vram_gb }} {{ t.gbUnit }} •
+                {{ t.m15.overheadLbl }}: {{ sovResult.vram_profile.cuda_overhead_gb }} {{ t.gbUnit }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer v-html="t.footer"></footer>
+  </div>
+
+  <script>window.__FDE_CONFIG__={initialLang:"__INITIAL_LANG__",rootPath:"__ROOT_PATH__"};</script>
+  <script src="./static/js/ops-controller.js"></script>
+</body>
+</html>
