@@ -1,7 +1,7 @@
-# Sovereign On-Premises Air-Gapped AI & GPU VRAM Sizing Guide (`Agent #15` — Release)
+# Sovereign On-Premises Air-Gapped AI & GPU VRAM Sizing Guide (`Sovereign Local Router` — Release)
 
 ## 1. Executive Purpose
-Regulated enterprises in banking, defense, healthcare, and government ministries frequently prohibit sending raw financial contracts, national IDs, or ERP tables to public cloud APIs. **Agent #15 (`agent_15_sovereign_local_router`)** provides:
+Regulated enterprises in banking, defense, healthcare, and government ministries frequently prohibit sending raw financial contracts, national IDs, or ERP tables to public cloud APIs. **Sovereign Local Router (`agent_15_sovereign_local_router`)** provides:
 1. **Strict Zero-Egress Policy Enforcement:** Under `AIR_GAPPED_STRICT` or `REGULATED_CONFIDENTIAL_SOVEREIGN`, outbound calls to external cloud LLM endpoints are deterministically blocked before any network socket opens.
 2. **Air-Gapped Docker Network (`sovereign-airgapped.compose.yml`):** Sets `internal: true` on the Docker bridge connecting `postgres_sovereign`, `ollama_sovereign`, and `ops_ai_sovereign_portal`.
 3. **Deterministic GPU VRAM Capacity Calculator:** Prevents Out-of-Memory (`CUDA OOM`) production incidents by calculating exact weight memory, scaled KV-cache footprint, and CUDA overhead across quantization tiers.

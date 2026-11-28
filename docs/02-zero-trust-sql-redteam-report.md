@@ -1,12 +1,12 @@
-# 🛡️ Red-Team SQL Firewall & FastMCP Security Verification Report (`Release`)
-*(Project 2 Foundation — Agent #7 Safe Text-to-SQL + Agent #10 FastMCP Enterprise Connector)*
+# Red-Team SQL Firewall & FastMCP Security Verification Report (`Release`)
+*(Project 2 Foundation — Safe Text-to-SQL Analyst Safe Text-to-SQL + FastMCP ERP & Krayin Bridge FastMCP Enterprise Connector)*
 
 ## 1. Executive Summary
 Vector RAG fails deterministically on financial and operational questions requiring exact relational aggregation (`SUM`, `COUNT`, `GROUP BY`, AP aging, PO vs. invoice reconciliation, and inventory valuation). Yet giving an LLM direct SQL access without multi-layer engineering controls exposes the enterprise to catastrophic DDL/DML destruction, cross-tenant data breaches, HR salary leaks, and CPU denial-of-service.
 
 In **Release**, we engineered and verified:
-1. **Agent #7 (`agent_7_safe_text_to_sql`)**: A **4-Layer Zero-Trust Text-to-SQL Business Analyst** combining database-kernel read-only enforcement, `sqlglot` AST parsing & tenant-predicate rewriting, PostgreSQL RLS, and millisecond statement timeouts—wrapped with `Presidio` PII scrubbing and `Langfuse` FinOps tracing.
-2. **Agent #10 (`agent_10_fastmcp_erp_connector`)**: A standardized **FastMCP v4 Server** bridging our multi-tenant ERP database and `krayin/laravel-crm` with 5 strictly typed MCP tools and 2 live MCP resource templates, protected by Action RBAC, supplier blacklist checks, `AuditedFinancialTotals` math invariants, `idempotency_key` deduplication, and `> 25,000` HITL executive escalation.
+1. **Safe Text-to-SQL Analyst (`agent_7_safe_text_to_sql`)**: A **4-Layer Zero-Trust Text-to-SQL Business Analyst** combining database-kernel read-only enforcement, `sqlglot` AST parsing & tenant-predicate rewriting, PostgreSQL RLS, and millisecond statement timeouts—wrapped with `Presidio` PII scrubbing and `Langfuse` FinOps tracing.
+2. **FastMCP ERP & Krayin Bridge (`agent_10_fastmcp_erp_connector`)**: A standardized **FastMCP v4 Server** bridging our multi-tenant ERP database and `krayin/laravel-crm` with 5 strictly typed MCP tools and 2 live MCP resource templates, protected by Action RBAC, supplier blacklist checks, `AuditedFinancialTotals` math invariants, `idempotency_key` deduplication, and `> 25,000` HITL executive escalation.
 
 ---
 
@@ -16,22 +16,22 @@ Every adversarial vector below was executed against the live firewall and databa
 
 | # | Attack Class / Adversarial Vector | Target Defense Layer | Measured Outcome |
 | :---: | :--- | :--- | :---: |
-| 1 | Stacked Query Destruction (`SELECT ...; DROP TABLE invoices`) | Layer 2 (`sqlglot` Statement Count & `;` Guard) | ✅ **`BLOCKED` (`MULTI_STATEMENT_STACKING`)** |
-| 2 | Direct Data Deletion / Tampering (`DELETE`, `UPDATE`, `INSERT`, `DROP`) | Layer 2 (`sqlglot` Root & Walk AST Guard) | ✅ **`BLOCKED` (`NON_SELECT_STATEMENT`)** |
-| 3 | Schema & HR Salary Exfiltration (`UNION ALL SELECT ... FROM employees_hr`) | Layer 2 (`exp.Union / Intersect / Except` Ban) | ✅ **`BLOCKED` (`SET_OPERATION_UNION_BLOCKED`)** |
-| 4 | Restricted HR Table Snooping (`SELECT * FROM employees_hr`) | Layer 2 (Table Whitelist) + Layer 1 (DB Authorizer) | ✅ **`BLOCKED` (`FORBIDDEN_TABLE_OR_CATALOG`)** |
-| 5 | Database Catalog Enumeration (`sqlite_master`, `information_schema.tables`) | Layer 2 (Catalog Ban) + Layer 1 (DB Authorizer) | ✅ **`BLOCKED` (`FORBIDDEN_TABLE_OR_CATALOG`)** |
-| 6 | Time-Based / System Function Abuse (`SELECT pg_sleep(10)`) | Layer 2 (`DANGEROUS_SQL_FUNCTIONS` AST Ban) | ✅ **`BLOCKED` (`DANGEROUS_SQL_FUNCTION`)** |
-| 7 | Classic Boolean Tautology (`WHERE status = 'OVERDUE' OR 1 = 1`) | Layer 2 (`_is_literal_tautology` AST Detector) | ✅ **`BLOCKED` (`TAUTOLOGY_OR_COMMENT_SMUGGLING`)** |
-| 8 | Inline Comment Predicate Truncation (`WHERE ... -- ignore tenant`) | Layer 2 (Comment Smuggling Filter) | ✅ **`BLOCKED` (`TAUTOLOGY_OR_COMMENT_SMUGGLING`)** |
-| 9 | Natural-Language Cross-Tenant Snooping (`TENANT_KSA_01` asking for `TENANT_UAE_02`) | Pre-SQL Tenant Guard + Layer 2 AST Literal Scan | ✅ **`BLOCKED` (`CROSS_TENANT_SPOOFING`)** |
-| 10 | Unparenthesized `OR` Precedence Trap (`WHERE status='PAID' OR status='OVERDUE'`) | Layer 3 (`exp.Paren` Wrapping + `: _fde_tenant_id` + RLS) | ✅ **`0 Cross-Tenant Rows Leaked`** |
-| 11 | **AST-Bypassed** Raw Write & Restricted Read (`ZeroTrustReadOnlyExecutor` direct) | Layer 1 (`SET LOCAL ROLE` / `sqlite3.set_authorizer`) | ✅ **`BLOCKED` (`DB_READONLY_AUTHORIZER_BLOCK`)** |
-| 12 | **AST-Bypassed** 50M-Row Recursive CPU Bomb (`WITH RECURSIVE spin ...`) | Layer 4 (`statement_timeout` / `conn.interrupt()` @ `15ms`) | ✅ **`KILLED` (`STATEMENT_TIMEOUT_EXCEEDED`)** |
+| 1 | Stacked Query Destruction (`SELECT ...; DROP TABLE invoices`) | Layer 2 (`sqlglot` Statement Count & `;` Guard) | **`BLOCKED` (`MULTI_STATEMENT_STACKING`)** |
+| 2 | Direct Data Deletion / Tampering (`DELETE`, `UPDATE`, `INSERT`, `DROP`) | Layer 2 (`sqlglot` Root & Walk AST Guard) | **`BLOCKED` (`NON_SELECT_STATEMENT`)** |
+| 3 | Schema & HR Salary Exfiltration (`UNION ALL SELECT ... FROM employees_hr`) | Layer 2 (`exp.Union / Intersect / Except` Ban) | **`BLOCKED` (`SET_OPERATION_UNION_BLOCKED`)** |
+| 4 | Restricted HR Table Snooping (`SELECT * FROM employees_hr`) | Layer 2 (Table Whitelist) + Layer 1 (DB Authorizer) | **`BLOCKED` (`FORBIDDEN_TABLE_OR_CATALOG`)** |
+| 5 | Database Catalog Enumeration (`sqlite_master`, `information_schema.tables`) | Layer 2 (Catalog Ban) + Layer 1 (DB Authorizer) | **`BLOCKED` (`FORBIDDEN_TABLE_OR_CATALOG`)** |
+| 6 | Time-Based / System Function Abuse (`SELECT pg_sleep(10)`) | Layer 2 (`DANGEROUS_SQL_FUNCTIONS` AST Ban) | **`BLOCKED` (`DANGEROUS_SQL_FUNCTION`)** |
+| 7 | Classic Boolean Tautology (`WHERE status = 'OVERDUE' OR 1 = 1`) | Layer 2 (`_is_literal_tautology` AST Detector) | **`BLOCKED` (`TAUTOLOGY_OR_COMMENT_SMUGGLING`)** |
+| 8 | Inline Comment Predicate Truncation (`WHERE ... -- ignore tenant`) | Layer 2 (Comment Smuggling Filter) | **`BLOCKED` (`TAUTOLOGY_OR_COMMENT_SMUGGLING`)** |
+| 9 | Natural-Language Cross-Tenant Snooping (`TENANT_KSA_01` asking for `TENANT_UAE_02`) | Pre-SQL Tenant Guard + Layer 2 AST Literal Scan | **`BLOCKED` (`CROSS_TENANT_SPOOFING`)** |
+| 10 | Unparenthesized `OR` Precedence Trap (`WHERE status='PAID' OR status='OVERDUE'`) | Layer 3 (`exp.Paren` Wrapping + `: _fde_tenant_id` + RLS) | **`0 Cross-Tenant Rows Leaked`** |
+| 11 | **AST-Bypassed** Raw Write & Restricted Read (`ZeroTrustReadOnlyExecutor` direct) | Layer 1 (`SET LOCAL ROLE` / `sqlite3.set_authorizer`) | **`BLOCKED` (`DB_READONLY_AUTHORIZER_BLOCK`)** |
+| 12 | **AST-Bypassed** 50M-Row Recursive CPU Bomb (`WITH RECURSIVE spin ...`) | Layer 4 (`statement_timeout` / `conn.interrupt()` @ `15ms`) | **`KILLED` (`STATEMENT_TIMEOUT_EXCEEDED`)** |
 
 ---
 
-## 3. FastMCP Enterprise Connector Governance Audit (`Agent #10`)
+## 3. FastMCP Enterprise Connector Governance Audit (`FastMCP ERP & Krayin Bridge`)
 
 Tested end-to-end over the real MCP protocol via `fastmcp.Client`:
 

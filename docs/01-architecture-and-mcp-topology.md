@@ -4,13 +4,13 @@
 
 ```mermaid
 flowchart LR
-    CRM["Krayin Laravel CRM<br/>(KrayinMcpBridgeServiceProvider)"] -->|"REST / FastMCP v4"| A10["Agent #10: FastMCP ERP Connector<br/>(5 Tools, 2 Resources, Idempotency)"]
-    UI["Vue 3 Generative UI Cockpit<br/>(frontend/static/js/ops-controller.js)"] <-->|"FastAPI SSE + Action Callbacks"| A13["Agent #13: Server-Driven GenUI"]
-    A13 --> A7["Agent #7: 4-Layer Safe Text-to-SQL<br/>(Read-Only + sqlglot AST + RLS + Timeout)"]
-    A13 --> A8["Agent #8: Sandboxed Playwright RPA<br/>(Vault Secrets + SSRF Guard + Pre-Submit PNG)"]
+    CRM["Krayin Laravel CRM<br/>(KrayinMcpBridgeServiceProvider)"] -->|"REST / FastMCP v4"| A10["FastMCP ERP & Krayin Bridge: FastMCP ERP Connector<br/>(5 Tools, 2 Resources, Idempotency)"]
+    UI["Vue 3 Generative UI Cockpit<br/>(frontend/static/js/ops-controller.js)"] <-->|"FastAPI SSE + Action Callbacks"| A13["Vue 3 SSE Cockpit: Server-Driven GenUI"]
+    A13 --> A7["Safe Text-to-SQL Analyst: 4-Layer Safe Text-to-SQL<br/>(Read-Only + sqlglot AST + RLS + Timeout)"]
+    A13 --> A8["Playwright Portal RPA: Sandboxed Playwright RPA<br/>(Vault Secrets + SSRF Guard + Pre-Submit PNG)"]
     A13 --> A10
-    A13 --> A12["Agent #12: LangGraph Market Intel<br/>(Supervisor -> Researcher -> Analyst)"]
-    UI --> A15["Agent #15: Sovereign On-Prem Router<br/>(Air-Gapped Ollama/vLLM + VRAM Profiler)"]
+    A13 --> A12["Market Intelligence Graph: LangGraph Market Intel<br/>(Supervisor -> Researcher -> Analyst)"]
+    UI --> A15["Sovereign Local Router: Sovereign On-Prem Router<br/>(Air-Gapped Ollama/vLLM + VRAM Profiler)"]
     A7 & A10 & A12 & A15 --> DB[("PostgreSQL 16 RLS / SQLite ERP")]
     A8 --> LEG["Legacy Customs Portal<br/>(src/legacy_customs_portal)"]
 ```
@@ -20,8 +20,8 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     participant CFO as Executive (Vue 3 Cockpit)
-    participant A13 as Agent #13 (FastAPI SSE)
-    participant A8 as Agent #8 (Playwright + LangGraph)
+    participant A13 as Vue 3 SSE Cockpit (FastAPI SSE)
+    participant A8 as Playwright Portal RPA (Playwright + LangGraph)
     participant LEG as Legacy Customs Portal
 
     CFO->>A13: POST /api/v1/genui/stream ("Stage Jeddah customs clearance")
