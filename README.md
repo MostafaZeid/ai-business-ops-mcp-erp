@@ -10,6 +10,8 @@ Full portfolio lab: [mostafazaid.com/lab/?lang=en](https://mostafazaid.com/lab/?
 
 A multi-tenant Python sidecar for Krayin Laravel CRM and legacy enterprise portals. It combines a 4-layer read-only Text-to-SQL analyst, a FastMCP v4 ERP tool bridge, headless Playwright RPA with human approval checkpoints, bounded LangGraph multi-agent market research, a server-driven Vue 3 SSE cockpit, and an air-gapped local routing profile.
 
+> **Project status:** open-source reference implementation built with synthetic data to demonstrate architecture and engineering practices. It is a personal portfolio project, not a deployed client system.
+
 ## Why a Python Sidecar
 
 Enterprise operations teams often rely on a mix of Laravel CRMs, SQL databases, and legacy HTML portals that lack modern APIs. Isolating MCP tool servers, browser automation, and LLM orchestration in a Python sidecar lets you attach these capabilities to Krayin CRM via a lightweight Laravel service provider without risking the host application's stability or database permissions.
